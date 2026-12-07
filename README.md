@@ -1,12 +1,13 @@
 # PlatformIO VS Code debugger: missing Static and Global variables
 
-A minimal project for the official `ststm32` platform (ST Nucleo-F103RB, STM32Cube) that shows three problems of the PlatformIO debugger's *Variables* panel in VS Code:
+A minimal project for the official `ststm32` platform (ST Nucleo-F103RB, STM32Cube) that shows four problems of the PlatformIO debugger's *Variables* panel in VS Code:
 
 | Environment | What's missing | Why |
 |---|---|---|
 | `nucleo_f103rb` | *Static* is always empty | The adapter matches the frame's file (`src\main.c`) exactly against the ELF FILE symbol, which GCC always names by the base name (`main.c`) |
 | `nucleo_f103rb_lto` | *Global* no longer shows `global_var` | With `-flto`, the linker gives unreferenced globals local binding and drops the FILE symbols; the adapter reads the lists from `objdump --syms` |
 | `nucleo_f103rb_cpp` | C++: *Static* is empty, *Global* misses `app::ns_global` and `Counter::member` | The adapter skips every mangled (`_Z...`) symbol that is not a function: `_ZL13global_static`, `_ZN3app9ns_globalE`, `_ZN7Counter6memberE` |
+| `nucleo_f103rb_fstatic` | A `static` variable inside a function makes *Static* fail as a whole: only an error, no `global_static` | GCC names it `local_static.<number>`; `-var-create` fails for that name, and one failing variable fails the whole list |
 
 GDB knows all variables in both cases: hovering over them and the *Watch* panel show their values.
 
@@ -31,6 +32,10 @@ GDB knows all variables in both cases: hovering over them and the *Watch* panel 
 `nucleo_f103rb_cpp`: *Static* is empty and *Global* has only `global_var`, while *Watch* shows all variables.
 
 ![C++ variables missing](images/cpp_vars_bug.png)
+
+`nucleo_f103rb_fstatic`: *Static* shows only the error, `local_static` itself is fine under *Local*.
+
+![Static list fails with a function static](images/local_static_vars.png)
 
 ## Workaround for the Static list
 
